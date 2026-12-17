@@ -321,11 +321,6 @@ export default function Dashboard() {
           <select value={staffId} onChange={(e) => setStaffId(e.target.value)} aria-label="Filter by staff" className="rounded-xl border border-border bg-surface-1 px-3 py-2 text-[13px] text-ink-primary">
             <option value="">All staff</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          <div className="flex items-center rounded-xl border border-border bg-surface-1">
-            <button onClick={() => setDate(addDays(date, -1))} aria-label="Previous day" className="px-2.5 py-2 text-ink-secondary hover:bg-surface-3"><ChevronLeft size={15} /></button>
-            <button onClick={() => setDate(startOfDay(toSalon(new Date())))} className="border-x border-border px-3 py-2 text-[13px] font-medium text-ink-primary hover:bg-surface-3">Today</button>
-            <button onClick={() => setDate(addDays(date, 1))} aria-label="Next day" className="px-2.5 py-2 text-ink-secondary hover:bg-surface-3"><ChevronRight size={15} /></button>
-          </div>
           <label className="flex items-center gap-2 rounded-xl border border-border bg-surface-1 px-3 py-1.5 text-[13px] text-ink-secondary">
             <span className="hidden sm:inline">Jump to date</span>
             <input type="date" aria-label="Jump to date" value={dateInput(date)}
