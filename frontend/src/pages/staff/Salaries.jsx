@@ -72,8 +72,8 @@ function SlipModal({ slip, isAdmin, onClose, onChanged }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         {isAdmin && !paid ? (
           <div className="flex items-end gap-2">
-            <Field label="Bonus (₹)"><Input type="number" min="0" value={bonus} onChange={(e) => setBonus(e.target.value)} className="!w-28" /></Field>
-            <Field label="Deductions (₹)"><Input type="number" min="0" value={deductions} onChange={(e) => setDeductions(e.target.value)} className="!w-28" /></Field>
+            <Field label="Bonus (₹)"><Input type="number" min="0" placeholder="0" value={bonus} onChange={(e) => setBonus(e.target.value)} className="!w-28" /></Field>
+            <Field label="Deductions (₹)"><Input type="number" min="0" placeholder="0" value={deductions} onChange={(e) => setDeductions(e.target.value)} className="!w-28" /></Field>
             <Button variant="secondary" onClick={() => save()}>Update</Button>
             <Button onClick={async () => { if (await confirm({ title: "Mark as paid?", confirmLabel: "Mark paid", message: "This slip will be marked as paid and can't be edited afterwards. The staff member is emailed their salary slip." })) save({ status: "paid" }); }}>Mark paid</Button>
           </div>

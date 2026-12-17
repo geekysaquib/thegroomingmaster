@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, Printer, Receipt, RefreshCw, Scissors, UserPlus, Users, Wallet } from "lucide-react";
@@ -8,6 +8,9 @@ import { fmtTime, money } from "../../lib/format";
 import { fromSalon, toSalon } from "../../lib/salonTime";
 import Avatar from "../../components/Avatar";
 import WelcomeBanner from "../../components/WelcomeBanner";
+import AddCustomerModal from "../../components/AddCustomerModal";
+import { InvoiceModal, ReceiptModal } from "../../components/InvoiceModals";
+import NewBookingModal from "../../components/NewBookingModal";
 import { Button, EmptyState, ErrorNote, Skeleton } from "../../components/ui";
 import { StatusPill, layoutDay } from "./CalendarPage";
 
@@ -273,7 +276,8 @@ export default function Dashboard() {
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(() => toSalon(new Date()));
   const [error, setError] = useState("");
-  const jumpRef = useRef(null);
+  const [popup, setPopup] = useState(null); // "booking" | "invoice" | "client": quick-action popups, opened in place
+  const [receipt, setReceipt] = useState(null); // the invoice just created
 
   useEffect(() => { const t = setInterval(() => setNow(toSalon(new Date())), 60000); return () => clearInterval(t); }, []);
   useEffect(() => { api.get("/staff").then((r) => setStaff(r.data.filter((s) => s.active !== false))).catch(() => {}); }, []);
@@ -322,10 +326,13 @@ export default function Dashboard() {
             <button onClick={() => setDate(startOfDay(toSalon(new Date())))} className="border-x border-border px-3 py-2 text-[13px] font-medium text-ink-primary hover:bg-surface-3">Today</button>
             <button onClick={() => setDate(addDays(date, 1))} aria-label="Next day" className="px-2.5 py-2 text-ink-secondary hover:bg-surface-3"><ChevronRight size={15} /></button>
           </div>
-          <div className="relative">
-            <Button variant="secondary" onClick={() => jumpRef.current?.showPicker?.() || jumpRef.current?.focus()}>Jump to date</Button>
-            <input ref={jumpRef} type="date" tabIndex={-1} aria-label="Jump to date" value={dateInput(date)} onChange={(e) => e.target.value && setDate(startOfDay(new Date(`${e.target.value}T00:00:00`)))} className="pointer-events-none absolute inset-0 opacity-0" />
-          </div>
+          <label className="flex items-center gap-2 rounded-xl border border-border bg-surface-1 px-3 py-1.5 text-[13px] text-ink-secondary">
+            <span className="hidden sm:inline">Jump to date</span>
+            <input type="date" aria-label="Jump to date" value={dateInput(date)}
+              onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* already open, or not allowed here */ } }}
+              onChange={(e) => { const v = e.target.value; if (v) setDate(startOfDay(new Date(`${v}T00:00:00`))); }}
+              className="cursor-pointer bg-transparent font-medium text-ink-primary focus:outline-none" />
+          </label>
         </div>
         <div className="flex items-center gap-2">
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Date range" className="rounded-xl border border-border bg-surface-1 px-3 py-2 text-[13px] text-ink-primary">
@@ -337,9 +344,9 @@ export default function Dashboard() {
       </div>
 
       <WelcomeBanner user={user} message={data ? pendingTxt : "Loading your salon's numbers…"}>
-        <Button variant="primary" onClick={() => navigate("/salon/new-booking")}><CalendarPlus size={15} /> New booking</Button>
-        <Button variant="secondary" onClick={() => navigate("/salon/billing")}><Receipt size={15} /> New invoice</Button>
-        <Button variant="secondary" onClick={() => navigate("/salon/customers")}><UserPlus size={15} /> Add client</Button>
+        <Button variant="primary" onClick={() => setPopup("booking")}><CalendarPlus size={15} /> New booking</Button>
+        <Button variant="secondary" onClick={() => setPopup("invoice")}><Receipt size={15} /> New invoice</Button>
+        <Button variant="secondary" onClick={() => setPopup("client")}><UserPlus size={15} /> Add client</Button>
       </WelcomeBanner>
 
       <ErrorNote>{error}</ErrorNote>
@@ -444,6 +451,12 @@ export default function Dashboard() {
 
         <Upcoming date={date} setDate={setDate} bookings={dayRows} pending={t?.pendingRequests || 0} now={now} onOpen={openBooking} />
       </div>
+
+      {/* Quick actions open right here; the dashboard refreshes behind them once something is saved. */}
+      {popup === "booking" && <NewBookingModal onClose={() => setPopup(null)} onCreated={() => setTick((n) => n + 1)} />}
+      {popup === "invoice" && <InvoiceModal onClose={() => setPopup(null)} onCreated={(inv) => { setPopup(null); setReceipt(inv); setTick((n) => n + 1); }} />}
+      {popup === "client" && <AddCustomerModal onClose={() => setPopup(null)} onCreated={() => setTick((n) => n + 1)} />}
+      {receipt && <ReceiptModal invoice={receipt} onClose={() => setReceipt(null)} />}
     </div>
   );
 }

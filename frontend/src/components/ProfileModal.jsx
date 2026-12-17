@@ -60,9 +60,9 @@ export default function ProfileModal({ onClose }) {
             <input ref={fileRef} type="file" accept={TYPES.join(",")} onChange={pick} className="sr-only" aria-label="Choose profile picture" tabIndex={-1} />
           </div>
         </div>
-        <Field label="Full name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Phone"><Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-        <Field label="Email"><Input value={user.email || ""} disabled /></Field>
+        <Field label="Full name"><Input required placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Phone"><Input type="tel" placeholder="e.g. 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+        <Field label="Email"><Input placeholder="No email on file" value={user.email || ""} disabled /></Field>
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</Button>

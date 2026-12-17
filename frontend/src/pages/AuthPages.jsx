@@ -99,8 +99,8 @@ function LoginForm({ audience }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <ErrorNote>{error}</ErrorNote>
-      <Field label="Email"><Input type="email" required autoFocus autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-      <Field label="Password"><Input type="password" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+      <Field label="Email"><Input type="email" required autoFocus autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+      <Field label="Password"><Input type="password" required autoComplete="current-password" placeholder="Enter your password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
       <div className="text-right"><Link to={`/forgot-password?for=${audience}`} className="text-xs font-medium text-link underline-offset-2 hover:underline">Forgot password?</Link></div>
       <Button type="submit" disabled={busy} className={`w-full ${GOLD_BTN}`}>{busy ? "Signing in…" : "Sign in"}</Button>
     </form>
@@ -149,7 +149,7 @@ export function ForgotPassword() {
       ) : (
         <form onSubmit={submit} className="space-y-3">
           <ErrorNote>{error}</ErrorNote>
-          <Field label="Email"><Input type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <Field label="Email"><Input type="email" required autoFocus autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <Button type="submit" disabled={busy} className={`w-full ${GOLD_BTN}`}>{busy ? "Sending…" : "Email me a reset link"}</Button>
         </form>
       )}
@@ -199,8 +199,8 @@ export function ResetPassword() {
       {state.status === "valid" && (
         <form onSubmit={submit} className="space-y-3">
           <ErrorNote>{error}</ErrorNote>
-          <Field label="New password" hint="At least 8 characters"><Input type="password" required minLength={8} autoFocus autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
-          <Field label="Confirm new password"><Input type="password" required minLength={8} autoComplete="new-password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} /></Field>
+          <Field label="New password" hint="At least 8 characters"><Input type="password" required minLength={8} autoFocus autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+          <Field label="Confirm new password"><Input type="password" required minLength={8} autoComplete="new-password" placeholder="Re-enter your new password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} /></Field>
           <Button type="submit" disabled={busy} className={`w-full ${GOLD_BTN}`}>{busy ? "Saving…" : "Save new password"}</Button>
         </form>
       )}
@@ -237,17 +237,17 @@ export function Register() {
       footer={<>Already registered? <Link to="/login" className="font-medium text-link underline-offset-2 hover:underline">Sign in</Link></>}>
       <form onSubmit={submit} className="space-y-3">
         <ErrorNote>{error}</ErrorNote>
-        <Field label="Full name"><Input required value={form.name} onChange={set("name")} autoComplete="name" /></Field>
-        <Field label="Email"><Input type="email" required value={form.email} onChange={set("email")} autoComplete="email" /></Field>
+        <Field label="Full name"><Input required placeholder="e.g. Aarav Sharma" value={form.name} onChange={set("name")} autoComplete="name" /></Field>
+        <Field label="Email"><Input type="email" required placeholder="you@example.com" value={form.email} onChange={set("email")} autoComplete="email" /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Phone"><Input type="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" /></Field>
+          <Field label="Phone"><Input type="tel" placeholder="e.g. 98765 43210" value={form.phone} onChange={set("phone")} autoComplete="tel" /></Field>
           <Field label="Gender">
             <Select value={form.gender} onChange={set("gender")}>
               <option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option>
             </Select>
           </Field>
         </div>
-        <Field label="Password" hint="At least 8 characters"><Input type="password" required minLength={8} value={form.password} onChange={set("password")} autoComplete="new-password" /></Field>
+        <Field label="Password" hint="At least 8 characters"><Input type="password" required minLength={8} placeholder="At least 8 characters" value={form.password} onChange={set("password")} autoComplete="new-password" /></Field>
         <Button type="submit" disabled={busy} className={`w-full ${GOLD_BTN}`}>{busy ? "Creating…" : "Create account"}</Button>
       </form>
     </AuthCard>

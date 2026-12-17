@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { matches } from "../../lib/search";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Clock, X } from "lucide-react";
 import { api, errMsg } from "../../lib/api";
@@ -61,7 +62,7 @@ export default function BookAppointment() {
 
   if (!services) return <Spinner />;
   const q = search.trim().toLowerCase();
-  const list = services.filter((s) => (filter === "all" || s.section === filter) && (!q || `${s.name} ${s.section} ${s.description || ""}`.toLowerCase().includes(q)));
+  const list = services.filter((s) => (filter === "all" || s.section === filter) && matches(`${s.name} ${s.section} ${s.description || ""}`, q));
 
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:min-h-[560px]">

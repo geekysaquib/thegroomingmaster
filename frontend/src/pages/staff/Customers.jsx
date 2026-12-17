@@ -1,5 +1,6 @@
 import { useConfirm } from "../../components/ConfirmDialog";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { matches } from "../../lib/search";
 import { Ban, CheckCircle2, Download, UserPlus } from "lucide-react";
 import { api, errMsg, openFile } from "../../lib/api";
 import { isAdminRole, useAuth } from "../../lib/auth";
@@ -15,13 +16,9 @@ export default function Customers() {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
 
-  // Debounced server-side search.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      api.get("/customers", { params: { search } }).then((r) => setRows(r.data)).catch((e) => setError(errMsg(e)));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [search]);
+  useEffect(() => { api.get("/customers").then((r) => setRows(r.data)).catch((e) => setError(errMsg(e))); }, []);
+  // Filtered here (not on the server) so any word order, accents and phone formats match, and results update instantly.
+  const shown = useMemo(() => rows.filter((c) => matches(`${c.name} ${c.email || ""} ${c.phone || ""}`, search)), [rows, search]);
 
   const toggleBlock = async (c) => {
     const blocking = c.active;
@@ -37,14 +34,14 @@ export default function Customers() {
 
   return (
     <FillPage>
-      <PageTitle title="Customers" subtitle={`${rows.length} customer${rows.length === 1 ? "" : "s"}`} actions={<>
+      <PageTitle title="Customers" subtitle={search.trim() ? `${shown.length} of ${rows.length} customers` : `${rows.length} customer${rows.length === 1 ? "" : "s"}`} actions={<>
         {isAdminRole(user.role) && <Button variant="secondary" onClick={() => openFile("/customers/export", { download: "customers.csv" }).catch((e) => setError(errMsg(e)))}><Download size={14} /> Export CSV</Button>}
         <Button onClick={() => setAdding(true)}><UserPlus size={14} /> Add customer</Button>
       </>} />
       <ErrorNote>{error}</ErrorNote>
       <Panel fill>
         <div className="shrink-0 border-b border-border p-3"><Input placeholder="Search name, email or phone…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search customers" /></div>
-        <DataTable rows={rows} empty="No customers found." columns={[
+        <DataTable rows={shown} empty={search.trim() ? "No customers match your search." : "No customers found."} columns={[
           { key: "name", header: "Name", render: (c) => <span className="font-medium">{c.name}</span> },
           { key: "phone", header: "Phone", render: (c) => c.phone || "-" },
           { key: "email", header: "Email", render: (c) => c.email || "-" },

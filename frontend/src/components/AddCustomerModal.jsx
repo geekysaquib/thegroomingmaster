@@ -20,14 +20,14 @@ export default function AddCustomerModal({ onClose, onCreated }) {
     <Modal title="Add customer" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <ErrorNote>{error}</ErrorNote>
-        <Field label="Full name"><Input required autoFocus value={form.name} onChange={set("name")} /></Field>
+        <Field label="Full name"><Input required autoFocus placeholder="e.g. Aarav Sharma" value={form.name} onChange={set("name")} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Phone"><Input type="tel" value={form.phone} onChange={set("phone")} /></Field>
+          <Field label="Phone"><Input type="tel" placeholder="e.g. 98765 43210" value={form.phone} onChange={set("phone")} /></Field>
           <Field label="Gender">
-            <Select value={form.gender} onChange={set("gender")}><option value="">-</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></Select>
+            <Select value={form.gender} onChange={set("gender")}><option value="">Select gender</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></Select>
           </Field>
         </div>
-        <Field label="Email" hint="Needed to email e-bills"><Input type="email" value={form.email} onChange={set("email")} /></Field>
+        <Field label="Email" hint="Needed to email e-bills"><Input type="email" placeholder="name@example.com" value={form.email} onChange={set("email")} /></Field>
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Add customer"}</Button>

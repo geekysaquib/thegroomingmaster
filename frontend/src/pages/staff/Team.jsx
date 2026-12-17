@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { matches } from "../../lib/search";
 import { Pencil, Plus } from "lucide-react";
 import { api, errMsg } from "../../lib/api";
 import { money } from "../../lib/format";
@@ -15,7 +16,7 @@ export default function Team() {
   useEffect(() => { load(); }, []);
 
   const q = search.trim().toLowerCase();
-  const shown = q ? rows.filter((s) => `${s.name} ${s.email || ""} ${s.phone || ""} ${s.role} ${s.active ? "active" : "inactive"}`.toLowerCase().includes(q)) : rows;
+  const shown = q ? rows.filter((s) => matches(`${s.name} ${s.email || ""} ${s.phone || ""} ${s.role} ${s.active ? "active" : "inactive"}`, q)) : rows;
 
   return (
     <FillPage>
@@ -61,21 +62,21 @@ function StaffModal({ staff, onClose, onSaved }) {
     <Modal title={isNew ? "Add staff" : "Edit staff"} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <ErrorNote>{error}</ErrorNote>
-        <Field label="Name"><Input required value={form.name} onChange={set("name")} /></Field>
+        <Field label="Name"><Input required placeholder="Full name" value={form.name} onChange={set("name")} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Email"><Input type="email" required disabled={!isNew} value={form.email} onChange={set("email")} /></Field>
-          <Field label="Phone"><Input value={form.phone || ""} onChange={set("phone")} /></Field>
+          <Field label="Email"><Input type="email" required disabled={!isNew} placeholder="name@example.com" value={form.email} onChange={set("email")} /></Field>
+          <Field label="Phone"><Input placeholder="e.g. 98765 43210" value={form.phone || ""} onChange={set("phone")} /></Field>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Role"><Select value={form.role} onChange={set("role")}><option value="staff">Staff</option><option value="admin">Admin</option></Select></Field>
-          <Field label="Base salary (₹)"><Input type="number" min="0" value={form.base_salary} onChange={set("base_salary")} /></Field>
-          <Field label="Commission %"><Input type="number" min="0" max="100" step="0.5" value={form.commission_pct} onChange={set("commission_pct")} /></Field>
+          <Field label="Base salary (₹)"><Input type="number" min="0" placeholder="e.g. 15000" value={form.base_salary} onChange={set("base_salary")} /></Field>
+          <Field label="Commission %"><Input type="number" min="0" max="100" step="0.5" placeholder="e.g. 10" value={form.commission_pct} onChange={set("commission_pct")} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Shift starts"><Input type="time" required value={form.shift_start || ""} onChange={set("shift_start")} /></Field>
           <Field label="Shift ends"><Input type="time" required value={form.shift_end || ""} onChange={set("shift_end")} /></Field>
         </div>
-        <Field label={isNew ? "Password" : "New password"} hint={isNew ? "" : "Leave blank to keep the current one"}><Input type="password" required={isNew} minLength={8} value={form.password} onChange={set("password")} autoComplete="new-password" /></Field>
+        <Field label={isNew ? "Password" : "New password"} hint={isNew ? "" : "Leave blank to keep the current one"}><Input type="password" required={isNew} minLength={8} placeholder={isNew ? "At least 8 characters" : "Leave blank to keep the current one"} value={form.password} onChange={set("password")} autoComplete="new-password" /></Field>
         {!isNew && <label className="flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Active (can sign in)</label>}
         <div className="flex justify-end gap-2 pt-1"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>
       </form>

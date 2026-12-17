@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { matches } from "../lib/search";
 import { Link } from "react-router-dom";
 import { CalendarPlus, Check, CheckCircle2, ChevronLeft, Clock, Scissors, Search, Sparkles } from "lucide-react";
 import { publicApi as api, errMsg } from "../lib/api";
@@ -89,7 +90,7 @@ export default function ScanBook() {
   const fmtDay = (d) => d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: hours.timezone });
 
   const q = search.trim().toLowerCase();
-  const list = (services || []).filter((s) => (filter === "all" || s.section === filter) && (!q || `${s.name} ${s.section} ${s.description || ""}`.toLowerCase().includes(q)));
+  const list = (services || []).filter((s) => (filter === "all" || s.section === filter) && matches(`${s.name} ${s.section} ${s.description || ""}`, q));
   const sections = SECTIONS.filter((x) => (services || []).some((s) => s.section === x));
 
   const detailsError = () => {
@@ -238,7 +239,7 @@ export default function ScanBook() {
                   {/* honeypot for bots; hidden from people and screen readers */}
                   <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={set("website")} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
 
-                  <label className="block"><Label hint="(at least 8 characters)">Password</Label><input className={field} type="password" autoComplete="current-password" value={form.password} onChange={set("password")} />
+                  <label className="block"><Label hint="(at least 8 characters)">Password</Label><input className={field} type="password" autoComplete="current-password" placeholder="At least 8 characters" value={form.password} onChange={set("password")} />
                     <span className="mt-1.5 block text-xs text-[#5f5342]">New here? Choose a password - it creates your account so you can manage bookings later. Already registered? Enter your password. <a href="/forgot-password" target="_blank" rel="noreferrer" className="font-semibold text-[#946c14] underline">Forgot it?</a></span>
                   </label>
 

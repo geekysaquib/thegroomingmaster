@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { matches } from "../../lib/search";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Clock, UserPlus, X } from "lucide-react";
 import { api, errMsg } from "../../lib/api";
@@ -14,7 +15,8 @@ const Step = ({ n, children }) => (
 );
 const salonMinutes = (date) => { const l = toSalon(date); return l.getHours() * 60 + l.getMinutes(); };
 
-export default function NewBooking() {
+/** The booking form. As a page it fills the screen; with `embedded` it sits inside a popup (see NewBookingModal). */
+export default function NewBooking({ embedded = false, onDone, onCancel }) {
   const navigate = useNavigate();
   const [customers, setCustomers] = useState(null);
   const [services, setServices] = useState([]);
@@ -73,7 +75,7 @@ export default function NewBooking() {
   useEffect(() => { setSlot(null); }, [date, totalMin]);
 
   const q = search.trim().toLowerCase();
-  const list = services.filter((s) => (filter === "all" || s.section === filter) && (!q || `${s.name} ${s.section} ${s.description || ""}`.toLowerCase().includes(q)));
+  const list = services.filter((s) => (filter === "all" || s.section === filter) && matches(`${s.name} ${s.section} ${s.description || ""}`, q));
   const customer = customers?.find((c) => c.id === customerId);
   const clash = stylist && start ? unavailable(stylist, start) : null;
   const ready = customerId && selected.length && start && !clash;
@@ -81,8 +83,8 @@ export default function NewBooking() {
   const submit = async (e) => {
     e.preventDefault(); setError(""); setBusy(true);
     try {
-      await api.post("/bookings", { customer_id: customerId, service_ids: selected.map((x) => x.id), staff_id: staffId || null, start_at: start.toISOString(), notes });
-      navigate("/salon/calendar");
+      const { data } = await api.post("/bookings", { customer_id: customerId, service_ids: selected.map((x) => x.id), staff_id: staffId || null, start_at: start.toISOString(), notes });
+      if (embedded) onDone?.(data); else navigate("/salon/calendar");
     } catch (err) { setError(errMsg(err)); setBusy(false); }
   };
 
@@ -91,13 +93,14 @@ export default function NewBooking() {
 
   return (
     <>
-    <form onSubmit={submit} className="flex min-h-full flex-col lg:h-full lg:min-h-[560px]">
-      <PageTitle subtitle="Book an appointment on behalf of a customer. Pick the customer, the services, then a time." />
+    <form onSubmit={submit} className={embedded ? "flex flex-col" : "flex min-h-full flex-col lg:h-full lg:min-h-[560px]"}>
+      {!embedded && <PageTitle subtitle="Book an appointment on behalf of a customer. Pick the customer, the services, then a time." />}
       <ErrorNote>{error}</ErrorNote>
-      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:grid-rows-1">
+      <div className={`grid grid-cols-1 gap-4 lg:grid-cols-5 ${embedded ? "" : "lg:min-h-0 lg:flex-1 lg:grid-rows-1"}`}>
         {/* Left: who + what. The services card takes whatever height is left and scrolls inside. */}
         <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-3">
-          <Panel className="shrink-0" title={<Step n="1">Customer</Step>}>
+          {/* overflow-visible: the customer dropdown opens below this card and must not be clipped by it */}
+          <Panel className="relative z-10 shrink-0 !overflow-visible" title={<Step n="1">Customer</Step>}>
             <div className="flex gap-2">
               <div className="min-w-0 flex-1">
                 <SearchSelect required value={customerId} onChange={setCustomerId} options={customers.map((c) => ({ value: c.id, label: c.name, sub: c.phone }))} placeholder="Search customer by name or phone…" searchPlaceholder="Search name or phone…" ariaLabel="Customer" />
@@ -118,7 +121,7 @@ export default function NewBooking() {
             </select>}>
             <Input className="mb-3" placeholder="Search services…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search services" />
             {list.length === 0 && <EmptyState title="No services match" />}
-            <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={`grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3 ${embedded ? "max-h-[340px]" : ""}`}>
               {list.map((s) => {
                 const on = selected.some((x) => x.id === s.id);
                 return (
@@ -136,7 +139,7 @@ export default function NewBooking() {
         </div>
 
         {/* Right: when + who + confirm */}
-        <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-2 lg:overflow-y-auto">
+        <div className={`flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-2 ${embedded ? "" : "lg:overflow-y-auto"}`}>
           <Panel className="shrink-0" title={<Step n="3">Date &amp; time</Step>}>
             {selected.length > 0 && (
               <div className="mb-3 rounded-md border border-border bg-surface-2 p-2.5 text-xs">
@@ -192,7 +195,7 @@ export default function NewBooking() {
             {clash && <p className="mt-2 text-xs text-danger">{stylist.name} is {clash === "Busy" ? "already booked" : "not on shift"} at that time. Pick another time or stylist.</p>}
             <div className="mt-3"><Field label="Notes (optional)"><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything the stylist should know?" /></Field></div>
             <div className="mt-auto flex gap-2 pt-4">
-              <Button type="button" variant="secondary" onClick={() => navigate(-1)}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={() => (embedded ? onCancel?.() : navigate(-1))}>Cancel</Button>
               <Button type="submit" className="flex-1" disabled={busy || !ready}>{busy ? "Booking…" : selected.length ? `Create booking · ${totalLabel}` : "Create booking"}</Button>
             </div>
             {start && <p className="mt-2 text-center text-[11px] text-ink-muted">{start.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: hours.timezone })}{stylist ? ` · ${stylist.name}` : ""}</p>}

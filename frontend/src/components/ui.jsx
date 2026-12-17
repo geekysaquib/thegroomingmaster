@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { highlightPattern, matches, rank } from "../lib/search";
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Inbox, X, XCircle, Clock3, Info } from "lucide-react";
 
 // Primitives styled after the monoZHub console (Panel, MetricCard, TanStack-style table, status badges).
@@ -81,6 +82,14 @@ export function Field({ label, children, hint }) {
 }
 export const Input = ({ className = "", ...p }) => <input {...p} className={`${field} ${className}`} />;
 export const Select = ({ className = "", children, ...p }) => <select {...p} className={`${field} ${className}`}>{children}</select>;
+/** Text with the words the user searched for picked out in bold. */
+export function Highlight({ text, query }) {
+  const re = highlightPattern(query);
+  const str = String(text ?? "");
+  if (!re) return str;
+  return str.split(re).map((part, i) => (i % 2 ? <mark key={i} className="bg-transparent font-semibold text-ink-primary underline decoration-accent/60 underline-offset-2">{part}</mark> : part));
+}
+
 /**
  * Dropdown with a search box (for long lists such as customers). `options`: [{ value, label, sub? }]; `sub` is shown muted
  * and is searchable too (e.g. a phone number). Works with the keyboard: type to filter, Up/Down, Enter to pick, Esc to close.
@@ -92,7 +101,11 @@ export function SearchSelect({ options, value, onChange, placeholder = "Selectâ€
   const ref = useRef(null);
   const selected = options.find((o) => o.value === value);
   const term = q.trim().toLowerCase();
-  const list = term ? options.filter((o) => `${o.label} ${o.sub || ""}`.toLowerCase().includes(term)) : options;
+  const list = useMemo(() => (term
+    ? options.filter((o) => matches(`${o.label} ${o.sub || ""}`, term)).map((o) => [rank(o.label, term), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o) // best matches first, stable otherwise
+    : options), [options, term]);
+  const hiRef = useRef(null);
+  useEffect(() => { hiRef.current?.scrollIntoView({ block: "nearest" }); }, [hi, open]); // keep the arrow-key choice in view
 
   useEffect(() => {
     if (!open) return;
@@ -126,12 +139,13 @@ export function SearchSelect({ options, value, onChange, placeholder = "Selectâ€
           <ul role="listbox" className="max-h-60 overflow-y-auto py-1">
             {list.length === 0 && <li className="px-3 py-3 text-center text-xs text-ink-muted">{emptyText}</li>}
             {list.map((o, i) => (
-              <li key={o.value} role="option" aria-selected={o.value === value} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); choose(o); }}
+              <li key={o.value} ref={i === hi ? hiRef : null} role="option" aria-selected={o.value === value} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); choose(o); }}
                 className={`cursor-pointer px-3 py-2 text-[13px] ${i === hi ? "bg-surface-3" : ""} ${o.value === value ? "font-semibold" : ""} text-ink-primary`}>
-                {o.label}{o.sub ? <span className="text-ink-muted"> Â· {o.sub}</span> : null}
+                <Highlight text={o.label} query={q} />{o.sub ? <span className="text-ink-muted"> Â· <Highlight text={o.sub} query={q} /></span> : null}
               </li>
             ))}
           </ul>
+          {term && list.length > 0 && <div className="border-t border-border px-3 py-1.5 text-[11px] text-ink-muted">{list.length} of {options.length}</div>}
         </div>
       )}
     </div>
@@ -156,7 +170,7 @@ export function Badge({ tone = "neutral", children }) {
 
 export const statusTone = { booked: "info", completed: "success", cancelled: "danger", no_show: "warning", paid: "success", pending: "warning" };
 
-export function Modal({ title, onClose, children, wide }) { // wide: true = 3xl, "a4" = fits an A4 sheet
+export function Modal({ title, onClose, children, wide }) { // wide: true = 3xl, "xl" = 5xl (big forms), "a4" = fits an A4 sheet
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -165,7 +179,7 @@ export function Modal({ title, onClose, children, wide }) { // wide: true = 3xl,
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}
-        className={`w-full ${wide === "a4" ? "max-w-[860px]" : wide ? "max-w-3xl" : "max-w-md"} rounded-lg border border-border bg-surface-1 shadow-2xl`}>
+        className={`w-full ${wide === "a4" ? "max-w-[860px]" : wide === "xl" ? "max-w-5xl" : wide ? "max-w-3xl" : "max-w-md"} rounded-lg border border-border bg-surface-1 shadow-2xl`}>
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="text-sm font-semibold text-ink-primary">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="rounded p-1 text-ink-muted hover:bg-surface-3"><X size={16} /></button>

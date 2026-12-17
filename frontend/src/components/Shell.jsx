@@ -8,44 +8,34 @@ import Avatar from "./Avatar";
 import ProfileMenu from "./ProfileMenu";
 import { Button, Modal } from "./ui";
 
-// Layout mirrors monoZHub's console: a slim icon rail of modules, a white sidebar listing the active
-// module's pages, and a top bar with the page title + breadcrumb and a slot for the page's actions.
-// Each group = one rail icon; its items fill the sidebar.
+// One left sidebar listing every page for the signed-in role, in a flat list (no categories).
 const NAV = {
   customer: [
-    { id: "appointments", label: "Appointments", icon: CalendarPlus, items: [
-      { to: "/app/book", label: "Book Appointment", icon: CalendarPlus },
-      { to: "/app/bookings", label: "My Bookings", icon: ListChecks },
-    ] },
+    { to: "/app/book", label: "Book Appointment", icon: CalendarPlus },
+    { to: "/app/bookings", label: "My Bookings", icon: ListChecks },
   ],
   staff: [
-    { id: "salon", label: "Salon", icon: CalendarDays, items: [
-      { to: "/salon/calendar", label: "Booking Calendar", icon: CalendarDays },
-      { to: "/salon/new-booking", label: "New Booking", icon: CalendarPlus },
-    ] },
-    { id: "customers", label: "Customers", icon: Users, items: [{ to: "/salon/customers", label: "Customers", icon: Users }] },
-    { id: "payroll", label: "Payroll", icon: Wallet, items: [{ to: "/salon/salaries", label: "My Salary Slips", icon: Wallet }] },
+    { to: "/salon/calendar", label: "Booking Calendar", icon: CalendarDays },
+    { to: "/salon/new-booking", label: "New Booking", icon: CalendarPlus },
+    { to: "/salon/customers", label: "Customers", icon: Users },
+    { to: "/salon/salaries", label: "My Salary Slips", icon: Wallet },
   ],
   admin: [
-    { id: "overview", label: "Overview", icon: BarChart3, items: [{ to: "/salon/dashboard", label: "Sales Dashboard", icon: BarChart3 }] },
-    { id: "salon", label: "Salon", icon: CalendarDays, items: [
-      { to: "/salon/calendar", label: "Booking Calendar", icon: CalendarDays },
-      { to: "/salon/new-booking", label: "New Booking", icon: CalendarPlus },
-    ] },
-    { id: "customers", label: "Customers", icon: Users, items: [{ to: "/salon/customers", label: "Customers", icon: Users }] },
-    { id: "services", label: "Services", icon: Scissors, items: [{ to: "/salon/services", label: "Services", icon: Scissors }] },
-    { id: "finance", label: "Finance", icon: Receipt, items: [
-      { to: "/salon/billing", label: "Billing", icon: Receipt },
-      { to: "/salon/salaries", label: "Salaries", icon: Wallet },
-    ] },
-    { id: "team", label: "Team", icon: UserCog, items: [{ to: "/salon/team", label: "Team", icon: UserCog }] },
-    { id: "scan", label: "Scan to Book", icon: QrCode, items: [{ to: "/salon/scan-qr", label: "Scan to Book QR", icon: QrCode }] },
-    { id: "settings", label: "Settings", icon: Settings, items: [{ to: "/salon/settings", label: "Salon & Email", icon: Settings }] },
+    { to: "/salon/dashboard", label: "Sales Dashboard", icon: BarChart3 },
+    { to: "/salon/calendar", label: "Booking Calendar", icon: CalendarDays },
+    { to: "/salon/new-booking", label: "New Booking", icon: CalendarPlus },
+    { to: "/salon/customers", label: "Customers", icon: Users },
+    { to: "/salon/services", label: "Services", icon: Scissors },
+    { to: "/salon/billing", label: "Billing", icon: Receipt },
+    { to: "/salon/salaries", label: "Salaries", icon: Wallet },
+    { to: "/salon/team", label: "Team", icon: UserCog },
+    { to: "/salon/scan-qr", label: "Scan to Book QR", icon: QrCode },
+    { to: "/salon/settings", label: "Salon & Email", icon: Settings },
   ],
 };
 
 // God mode: everything an admin sees, plus the developer's watch page.
-NAV.developer = [...NAV.admin, { id: "developer", label: "Developer", icon: Bug, items: [{ to: "/salon/developer", label: "Activity & errors", icon: Bug }] }];
+NAV.developer = [...NAV.admin, { to: "/salon/developer", label: "Activity & errors", icon: Bug }];
 
 export default function Shell() {
   const { user, logout } = useAuth();
@@ -54,71 +44,68 @@ export default function Shell() {
   const [mode, toggleMode] = useThemeMode();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
-  // Sidebar starts collapsed (icon rail only); the choice is remembered per browser.
-  const [collapsed, setCollapsedState] = useState(() => { try { return localStorage.getItem("gm_sidebar") !== "open"; } catch { return true; } });
+  // Sidebar starts expanded; collapsing it to icons is remembered per browser.
+  const [collapsed, setCollapsedState] = useState(() => { try { return localStorage.getItem("gm_sidebar") === "closed"; } catch { return false; } });
   const setCollapsed = (next) => setCollapsedState((c) => {
     const value = typeof next === "function" ? next(c) : next;
     try { localStorage.setItem("gm_sidebar", value ? "closed" : "open"); } catch { /* storage blocked */ }
     return value;
   });
 
-  const groups = NAV[user.role] || NAV.customer;
-  const active = groups.find((g) => g.items.some((i) => pathname.startsWith(i.to))) || groups[0];
-  const page = active.items.find((i) => pathname.startsWith(i.to)) || active.items[0];
-  const home = groups[0].items[0].to;
+  const items = NAV[user.role] || NAV.customer;
+  const page = items.find((i) => pathname.startsWith(i.to)) || items[0];
+  const home = items[0].to;
 
   const askSignOut = () => { setMobileOpen(false); setConfirmingLogout(true); };
   const signOut = () => { logout(); navigate("/"); };
   const toggleSidebar = () => (window.matchMedia("(min-width: 1024px)").matches ? setCollapsed((c) => !c) : setMobileOpen((o) => !o));
 
-  const railBtn = "flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-3";
+  // On desktop the sidebar can shrink to an icon strip (labels hidden, shown as tooltips); the mobile drawer is always full width.
+  const label = collapsed ? "lg:hidden" : "";
+  const rowBtn = `flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] font-medium text-ink-secondary hover:bg-surface-3 hover:text-ink-primary ${collapsed ? "lg:justify-center lg:px-0" : ""}`;
 
   return (
     <div className="flex h-full bg-surface-0 text-ink-primary">
-      {/* Icon rail */}
-      <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-surface-0 py-2">
-        <Link to="/" title="The Grooming Master" className="mb-1 block h-8 w-8 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-muted">
-          <Logo variant="badge" className="h-8 w-8" />
-        </Link>
-        {groups.map((g) => (
-          <button key={g.id} title={g.label} aria-label={g.label} onClick={() => navigate(g.items[0].to)}
-            className={`flex h-8 w-8 items-center justify-center rounded-lg ${g.id === active.id ? "bg-accent text-accent-foreground" : "text-ink-secondary hover:bg-surface-3"}`}>
-            <g.icon size={16} />
-          </button>
-        ))}
-        <div className="flex-1" />
-        <button className={railBtn} onClick={toggleMode} title="Toggle light / dark" aria-label="Toggle light or dark mode">{mode === "dark" ? <Sun size={15} /> : <Moon size={15} />}</button>
-        <button className={railBtn} onClick={askSignOut} title="Sign out" aria-label="Sign out"><LogOut size={15} /></button>
-        <button className={`${railBtn} hidden lg:flex`} onClick={() => setCollapsed((c) => !c)} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-label="Toggle sidebar">
-          {collapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
-        </button>
-      </div>
-
       {mobileOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMobileOpen(false)} />}
 
-      {/* Sidebar */}
-      <aside className={`${mobileOpen ? "fixed inset-y-0 left-11 z-40 flex" : "hidden"} ${collapsed ? "lg:hidden" : "lg:flex"} w-[216px] shrink-0 flex-col border-r border-border bg-surface-1`}>
-        <div className="px-4 py-3">
-          <div className="text-sm font-semibold leading-tight">The Grooming Master</div>
-          <div className="text-[10px] text-ink-muted">Luxury salon console</div>
-        </div>
-        <div className="mx-0 border-t border-border px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">{active.label}</div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-1">
-          {active.items.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} onClick={() => setMobileOpen(false)}
-              className={({ isActive }) => `flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] font-medium ${isActive ? "bg-accent text-accent-foreground" : "text-ink-secondary hover:bg-surface-3 hover:text-ink-primary"}`}>
-              <Icon size={15} /> {label}
+      {/* Single left navbar */}
+      <aside aria-label="Main navigation" className={`${mobileOpen ? "fixed inset-y-0 left-0 z-40 flex" : "hidden lg:flex"} w-[216px] ${collapsed ? "lg:w-14" : "lg:w-[216px]"} shrink-0 flex-col border-r border-border bg-surface-1`}>
+        <Link to="/" title="The Grooming Master" className={`flex items-center gap-2.5 px-3 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-muted ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
+          <Logo variant="badge" className="h-8 w-8 shrink-0 rounded-lg" />
+          <span className={`min-w-0 ${label}`}>
+            <span className="block text-sm font-semibold leading-tight">The Grooming Master</span>
+            <span className="block text-[10px] text-ink-muted">Luxury salon console</span>
+          </span>
+        </Link>
+
+        <nav className="flex-1 space-y-1 overflow-y-auto border-t border-border px-2.5 py-3">
+          {items.map(({ to, label: text, icon: Icon }) => (
+            <NavLink key={to} to={to} title={text} onClick={() => setMobileOpen(false)}
+              className={({ isActive }) => `flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] font-medium ${collapsed ? "lg:justify-center lg:px-0" : ""} ${isActive ? "bg-accent text-accent-foreground" : "text-ink-secondary hover:bg-surface-3 hover:text-ink-primary"}`}>
+              <Icon size={16} className="shrink-0" /> <span className={`truncate ${label}`}>{text}</span>
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-2.5 border-t border-border px-4 py-2.5 text-xs text-ink-muted">
+
+        <div className="space-y-1 border-t border-border px-2.5 py-2">
+          <button onClick={toggleMode} title="Toggle light / dark" className={`${rowBtn} w-full`}>
+            {mode === "dark" ? <Sun size={16} className="shrink-0" /> : <Moon size={16} className="shrink-0" />} <span className={label}>{mode === "dark" ? "Light mode" : "Dark mode"}</span>
+          </button>
+          <button onClick={() => setCollapsed((c) => !c)} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={`${rowBtn} hidden w-full lg:flex`}>
+            {collapsed ? <ChevronsRight size={16} className="shrink-0" /> : <ChevronsLeft size={16} className="shrink-0" />} <span className={label}>Collapse</span>
+          </button>
+        </div>
+
+        <div className={`flex items-center gap-2.5 border-t border-border px-4 py-2.5 text-xs text-ink-muted ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
           <Avatar user={user} size={30} />
-          <div className="min-w-0">
+          <div className={`min-w-0 ${label}`}>
             <div className="truncate font-medium text-ink-secondary">{user.name}</div>
             <div>{user.role === "developer" ? "Developer" : user.role === "admin" ? "Salon admin" : user.role === "staff" ? "Salon staff" : "Customer"}</div>
           </div>
         </div>
-        <button onClick={askSignOut} className="flex items-center gap-2 border-t border-border px-4 py-3 text-[13px] text-ink-secondary hover:bg-surface-3"><LogOut size={14} /> Logout</button>
+        <button onClick={askSignOut} title="Sign out" className={`flex items-center gap-2 border-t border-border px-4 py-3 text-[13px] text-ink-secondary hover:bg-surface-3 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
+          <LogOut size={14} className="shrink-0" /> <span className={label}>Logout</span>
+        </button>
       </aside>
 
       {/* Main column */}

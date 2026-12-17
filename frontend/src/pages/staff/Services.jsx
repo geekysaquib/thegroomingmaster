@@ -1,4 +1,5 @@
 import { useConfirm } from "../../components/ConfirmDialog";
+import { matches } from "../../lib/search";
 import { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { api, errMsg } from "../../lib/api";
@@ -14,7 +15,7 @@ export default function Services() {
   const [search, setSearch] = useState("");
   const [confirm, confirmDialog] = useConfirm();
   const q = search.trim().toLowerCase();
-  const filtered = q ? rows.filter((s) => `${s.name} ${s.section} ${categoryLabel[s.category] || ""} ${s.description || ""}`.toLowerCase().includes(q)) : rows;
+  const filtered = q ? rows.filter((s) => matches(`${s.name} ${s.section} ${categoryLabel[s.category] || ""} ${s.description || ""}`, q)) : rows;
 
   const load = () => api.get("/services", { params: { all: 1 } }).then((r) => setRows(r.data)).catch((e) => setError(errMsg(e)));
   useEffect(() => { load(); }, []);
@@ -71,16 +72,16 @@ function ServiceModal({ service, onClose, onSaved }) {
     <Modal title={form.id ? "Edit service" : "Add service"} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <ErrorNote>{error}</ErrorNote>
-        <Field label="Name"><Input required value={form.name} onChange={set("name")} /></Field>
-        <Field label="Description"><Textarea rows={2} value={form.description || ""} onChange={set("description")} /></Field>
+        <Field label="Name"><Input required placeholder="e.g. Hair Cut" value={form.name} onChange={set("name")} /></Field>
+        <Field label="Description"><Textarea rows={2} placeholder="Short description (optional)" value={form.description || ""} onChange={set("description")} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Section"><Select value={form.section} onChange={set("section")}>{SECTIONS.map((x) => <option key={x} value={x}>{x}</option>)}</Select></Field>
           <Field label="Price type"><Select value={form.price_type} onChange={set("price_type")}><option value="fixed">Fixed price</option><option value="onwards">Starting from (onwards)</option></Select></Field>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Field label="For"><Select value={form.category} onChange={set("category")}>{Object.entries(categoryLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
-          <Field label="Price (₹)"><Input type="number" min="0" step="1" required value={form.price} onChange={set("price")} /></Field>
-          <Field label="Minutes"><Input type="number" min="5" step="5" required value={form.duration_min} onChange={set("duration_min")} /></Field>
+          <Field label="Price (₹)"><Input type="number" min="0" step="1" required placeholder="e.g. 500" value={form.price} onChange={set("price")} /></Field>
+          <Field label="Minutes"><Input type="number" min="5" step="5" required placeholder="e.g. 30" value={form.duration_min} onChange={set("duration_min")} /></Field>
         </div>
         <label className="flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Visible to customers</label>
         <div className="flex justify-end gap-2 pt-1"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>

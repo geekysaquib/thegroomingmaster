@@ -183,13 +183,13 @@ function SmtpPanel() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Email address" hint={form.host === "smtp.gmail.com" && !/@(gmail|googlemail)\.com$/i.test(form.user) ? "Gmail only accepts the Google account that created the app password (e.g. yourname@gmail.com), not another domain." : ""}><Input type="email" required autoComplete="off" placeholder="salon@gmail.com" value={form.user} onChange={setEmail} /></Field>
-          <Field label="App password" hint={form.has_pass ? "Saved - leave blank to keep it" : "Spaces are ignored"}><Input type="password" autoComplete="new-password" required={!form.has_pass} value={form.pass} onChange={set("pass")} /></Field>
+          <Field label="App password" hint={form.has_pass ? "Saved - leave blank to keep it" : "Spaces are ignored"}><Input type="password" autoComplete="new-password" required={!form.has_pass} placeholder={form.has_pass ? "Leave blank to keep the saved password" : "Your email app password"} value={form.pass} onChange={set("pass")} /></Field>
         </div>
-        <Field label="Sender name" hint="Shown to recipients as the sender"><Input value={form.from_name} onChange={set("from_name")} /></Field>
+        <Field label="Sender name" hint="Shown to recipients as the sender"><Input placeholder="The Grooming Master" value={form.from_name} onChange={set("from_name")} /></Field>
         {form.provider === "custom" && (
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2"><Field label="SMTP host" hint="A server name like smtp.example.com, not an email address"><Input required placeholder="smtp.example.com" value={form.host} onChange={set("host")} /></Field></div>
-            <Field label="Port"><Input type="number" required value={form.port} onChange={set("port")} /></Field>
+            <Field label="Port"><Input type="number" required placeholder="587" value={form.port} onChange={set("port")} /></Field>
             <label className="col-span-3 flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={form.secure} onChange={(e) => setForm({ ...form, secure: e.target.checked })} /> Use SSL/TLS (usually port 465). Leave off for STARTTLS on 587.</label>
           </div>
         )}
